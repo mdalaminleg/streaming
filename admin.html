@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamifyFIFA – Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a1a; --surface: #111122; --surface2: #1a1a2e; --surface3: #16213e;
+      --border: rgba(255,255,255,0.06); --accent: #00d4aa; --premium: #e94560;
+      --white: #f0f4f8; --gray: #7a8899; --radius: 12px; --radius-lg: 20px;
+    }
+    body { background: linear-gradient(135deg, #0a0a1a 0%, #0f0f25 100%); color: var(--white); font-family: 'Inter', sans-serif; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .logo { font-family: 'Cormorant Garamond', serif; font-size: 28px; display: flex; align-items: center; gap: 12px; }
+    .logo img { height: 40px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 32px; }
+    .stat-card { background: var(--surface2); border-radius: var(--radius-lg); padding: 24px; text-align: center; border: 1px solid var(--border); }
+    .stat-number { font-size: 36px; font-weight: 700; color: var(--accent); }
+    .server-control { background: var(--surface2); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 32px; border: 1px solid var(--border); }
+    .server-buttons { display: flex; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+    .btn { padding: 10px 20px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-danger { background: var(--premium); color: white; }
+    .btn-success { background: var(--accent); color: var(--bg); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .tab { padding: 10px 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 40px; cursor: pointer; }
+    .tab.active { background: var(--accent); color: var(--bg); }
+    .tab-content { display: none; animation: fadeIn 0.3s ease; }
+    .tab-content.active { display: block; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface2); border-radius: var(--radius-lg); overflow: hidden; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface3); }
+    .bulk-input { width: 100%; background: var(--surface3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; color: white; font-family: monospace; margin: 16px 0; min-height: 200px; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--surface3); padding: 12px 24px; border-radius: var(--radius); z-index: 1002; transition: transform 0.3s ease; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="container">
+    <div class="header"><div class="logo"><img src="/images/pp.png" alt="StreamifyFIFA" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%2300d4aa\'/%3E%3Ctext x=\'50\' y=\'68\' font-size=\'48\' text-anchor=\'middle\' fill=\'%230a0a1a\'%3ES%3C/text%3E%3C/svg%3E'"><span>StreamifyFIFA Admin</span></div><button id="logoutBtn" class="btn" style="background:var(--surface3);">Logout</button></div>
+    
+    <div class="stats-grid" id="statsGrid"><div class="loading">Loading stats...</div></div>
+    
+    <div class="server-control"><h3>🌐 Global Server Control</h3><div class="server-buttons"><button id="pauseAllBtn" class="btn btn-danger">⏸️ Pause All Streams</button><button id="resumeAllBtn" class="btn btn-success">▶️ Resume All Streams</button><button id="emergencyBtn" class="btn" style="background:#ff4757;">🚨 Emergency Mode</button></div><div id="serverStatus"></div></div>
+    
+    <div class="tabs"><button class="tab active" data-tab="users">👥 Users</button><button class="tab" data-tab="requests">📋 Premium Requests</button><button class="tab" data-tab="streams">🎬 Manage Streams</button><button class="tab" data-tab="bulk">📦 Bulk Upload</button></div>
+    
+    <div id="tab-users" class="tab-content active"><div style="overflow-x:auto"><table id="usersTable"><thead><tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td colspan="6"><div class="loading">Loading users...</div></td></tr></tbody></table></div></div>
+    <div id="tab-requests" class="tab-content"><table id="requestsTable"><thead><tr><th>User</th><th>Message</th><th>Date</th><th>Action</th></tr></thead><tbody><tr><td colspan="4"><div class="loading">Loading requests...</div></td></tr></tbody></table></div>
+    <div id="tab-streams" class="tab-content"><div style="overflow-x:auto"><table id="streamsTable"><thead><tr><th>ID</th><th>Match</th><th>Title</th><th>Quality</th><th>Free</th><th>Active</th><th>Actions</th></tr></thead><tbody><tr><td colspan="7"><div class="loading">Loading streams...</div></td></tr></tbody></table></div></div>
+    <div id="tab-bulk" class="tab-content"><h3>Bulk Upload Streams</h3><p>Paste JSON array of streams:</p><textarea id="bulkStreams" class="bulk-input" placeholder='[{"match_id":1,"url":"https://...","title":"beIN Sports","quality":"4K","language":"English","source_name":"beIN","is_free":0}]'></textarea><button id="bulkUploadBtn" class="btn btn-success">Upload Streams</button></div>
+  </div>
+  
+  <script>
+    let token = localStorage.getItem('streamify_token');
+    let currentUser = null;
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show'; setTimeout(() => t.classList.remove('show'), 3500); }
+    async function api(method, path, body) {
+      try {
+        const opts = { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch('/api' + path, opts);
+        const data = await res.json();
+        return { ok: res.ok, data };
+      } catch(e) { return { ok: false, data: { error: 'Network error' } }; }
+    }
+    
+    const userStr = localStorage.getItem('streamify_user');
+    if (!token || !userStr) window.location.href = '/auth.html';
+    currentUser = JSON.parse(userStr);
+    if (currentUser.role !== 'admin') { showToast('Admin access required'); setTimeout(() => window.location.href = '/', 1500); }
+    
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        if (tab.dataset.tab === 'users') loadUsers();
+        if (tab.dataset.tab === 'requests') loadRequests();
+        if (tab.dataset.tab === 'streams') loadStreams();
+      };
+    });
+    
+    async function loadStats() {
+      const res = await api('GET', '/admin/stats');
+      if (res.ok) {
+        document.getElementById('statsGrid').innerHTML = `<div class="stat-card"><div class="stat-number">${res.data.total_users}</div><div>Users</div></div><div class="stat-card"><div class="stat-number">${res.data.premium_users}</div><div>Premium</div></div><div class="stat-card"><div class="stat-number">${res.data.total_streams}</div><div>Streams</div></div><div class="stat-card"><div class="stat-number">${res.data.pending_premium_requests}</div><div>Pending Requests</div></div>`;
+      }
+      const statusRes = await api('GET', '/admin/server/status');
+      if (statusRes.ok) {
+        document.getElementById('serverStatus').innerHTML = `<p>Current Status: <strong style="color:${statusRes.data.global_stream_status === 'active' ? '#00d4aa' : '#e94560'}">${statusRes.data.global_stream_status === 'active' ? '🟢 ACTIVE' : '🔴 PAUSED'}</strong></p>`;
+      }
+    }
+    
+    async function loadUsers() {
+      const res = await api('GET', '/admin/users');
+      if (res.ok && res.data.users) {
+        let html = '';
+        for (const u of res.data.users) {
+          html += `<tr><td>${u.id}</td><td>${u.email}</td><td>${u.name}</td><td><select onchange="changeRole(${u.id}, this.value)"><option value="free" ${u.role === 'free' ? 'selected' : ''}>Free</option><option value="premium" ${u.role === 'premium' ? 'selected' : ''}>Premium</option></select></td><td>${u.is_banned ? '🚫 Banned' : '✅ Active'}</td><td>${!u.is_banned ? `<button class="btn" style="background:#e94560;" onclick="banUser(${u.id})">Ban</button>` : `<button class="btn" style="background:#00d4aa;" onclick="unbanUser(${u.id})">Unban</button>`}</td></tr>`;
+        }
+        document.querySelector('#usersTable tbody').innerHTML = html;
+      }
+    }
+    
+    async function loadRequests() {
+      const res = await api('GET', '/admin/premium-requests');
+      if (res.ok && res.data.requests) {
+        let html = '';
+        for (const r of res.data.requests) {
+          html += `<tr><td>${r.name}<br><small>${r.email}</small></td><td>${r.message || 'No message'}</td><td>${new Date(r.created_at * 1000).toLocaleDateString()}</td><td><button class="btn btn-success" onclick="approveRequest(${r.id})">Approve</button><button class="btn" style="background:#e94560;margin-left:8px;" onclick="rejectRequest(${r.id})">Reject</button></td></tr>`;
+        }
+        document.querySelector('#requestsTable tbody').innerHTML = html || '<tr><td colspan="4">No pending requests</td></tr>';
+      }
+    }
+    
+    async function loadStreams() {
+      const res = await api('GET', '/admin/streams');
+      if (res.ok && res.data.streams) {
+        let html = '';
+        for (const s of res.data.streams) {
+          html += `<tr><td>${s.id}</td><td>${s.team1} vs ${s.team2}</td><td>${s.title || 'Untitled'}</td><td>${s.quality || 'HD'}</td><td>${s.is_free ? '✅' : '⭐ Premium'}</td><td>${s.is_active ? '✅' : '❌'}</td><td><button onclick="toggleStreamActive(${s.id}, ${s.is_active})" class="btn" style="background:#00d4aa;">${s.is_active ? 'Deactivate' : 'Activate'}</button><button onclick="deleteStream(${s.id})" class="btn" style="background:#e94560;margin-left:8px;">Delete</button></td></tr>`;
+        }
+        document.querySelector('#streamsTable tbody').innerHTML = html;
+      }
+    }
+    
+    window.changeRole = async (userId, role) => { await api('PUT', `/admin/user/${userId}/role`, { role }); showToast('Role updated'); loadUsers(); loadStats(); };
+    window.banUser = async (userId) => { await api('POST', `/admin/user/${userId}/ban`); showToast('User banned'); loadUsers(); loadStats(); };
+    window.unbanUser = async (userId) => { await api('POST', `/admin/user/${userId}/unban`); showToast('User unbanned'); loadUsers(); };
+    window.approveRequest = async (reqId) => { await api('POST', `/admin/premium-requests/${reqId}/approve`); showToast('Premium approved'); loadRequests(); loadUsers(); loadStats(); };
+    window.rejectRequest = async (reqId) => { await api('POST', `/admin/premium-requests/${reqId}/reject`); showToast('Request rejected'); loadRequests(); };
+    window.toggleStreamActive = async (streamId, current) => { await api('PUT', `/admin/streams/${streamId}`, { is_active: current ? 0 : 1 }); showToast('Stream updated'); loadStreams(); };
+    window.deleteStream = async (streamId) => { if (confirm('Delete this stream?')) { await api('DELETE', `/admin/streams/${streamId}`); showToast('Stream deleted'); loadStreams(); loadStats(); } };
+    
+    document.getElementById('pauseAllBtn').onclick = async () => { await api('POST', '/admin/server/pause'); showToast('All streams paused'); loadStats(); };
+    document.getElementById('resumeAllBtn').onclick = async () => { await api('POST', '/admin/server/resume'); showToast('All streams resumed'); loadStats(); };
+    document.getElementById('emergencyBtn').onclick = async () => { if (confirm('Enable emergency mode? This will pause all non-essential streams.')) { await api('POST', '/admin/server/emergency', { enabled: true }); showToast('Emergency mode enabled'); loadStats(); } };
+    document.getElementById('bulkUploadBtn').onclick = async () => {
+      const jsonText = document.getElementById('bulkStreams').value;
+      try {
+        const streams = JSON.parse(jsonText);
+        const res = await api('POST', '/admin/streams/bulk', { streams });
+        if (res.ok) showToast(`${res.data.count} streams uploaded`);
+        else showToast(res.data.error);
+      } catch(e) { showToast('Invalid JSON format'); }
+    };
+    document.getElementById('logoutBtn').onclick = () => { localStorage.clear(); window.location.href = '/'; };
+    
+    loadStats(); loadUsers(); loadRequests(); loadStreams();
+  </script>
+</body>
+</html>
