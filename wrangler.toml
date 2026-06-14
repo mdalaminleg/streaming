@@ -1,0 +1,8 @@
+name = "streamifyfifa"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "STREAMIFY_DB"
+database_name = "pp-db"
+database_id = "41e6c49d-a644-4d78-acba-8943a155efa3"
