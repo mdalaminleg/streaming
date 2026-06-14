@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamifyFIFA – Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js" rel="preload">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a1a; --surface: #111122; --surface2: #1a1a2e; --surface3: #16213e;
+      --border: rgba(255,255,255,0.06); --accent: #00d4aa; --premium: #e94560;
+      --white: #f0f4f8; --gray: #7a8899; --radius: 12px; --radius-lg: 20px;
+    }
+    body { background: linear-gradient(135deg, #0a0a1a 0%, #0f0f25 100%); color: var(--white); font-family: 'Inter', sans-serif; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+    .header { position: sticky; top: 0; background: rgba(10,10,26,0.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); padding: 16px 0; z-index: 100; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 12px; font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 700; }
+    .logo img { height: 40px; }
+    .nav a { color: var(--gray); text-decoration: none; margin-left: 24px; font-size: 14px; }
+    .nav a:hover, .nav a.active { color: var(--accent); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); padding: 8px 20px; border-radius: 40px; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; }
+    .tab { padding: 8px 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 40px; cursor: pointer; font-size: 14px; }
+    .tab.active { background: var(--accent); color: var(--bg); }
+    .tab-content { display: none; animation: fadeIn 0.3s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .stream-card, .favorite-card { background: var(--surface2); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .stream-info h3 { font-size: 18px; margin-bottom: 8px; }
+    .stream-meta { display: flex; gap: 16px; font-size: 12px; color: var(--gray); }
+    .quality-badge { background: var(--accent-dim); padding: 2px 8px; border-radius: 20px; color: var(--accent); }
+    .premium-badge { background: var(--premium); padding: 2px 8px; border-radius: 20px; font-size: 10px; }
+    .btn-watch { background: var(--accent); color: var(--bg); border: none; padding: 10px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; }
+    .btn-favorite { background: none; border: 1px solid var(--border); padding: 10px 20px; border-radius: 40px; cursor: pointer; }
+    .player-container { position: relative; width: 100%; background: #000; border-radius: var(--radius-lg); overflow: hidden; }
+    video { width: 100%; height: auto; min-height: 500px; }
+    .premium-request { background: var(--surface2); border-radius: var(--radius-lg); padding: 32px; text-align: center; margin-top: 32px; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--surface3); padding: 12px 24px; border-radius: var(--radius); z-index: 1002; transition: transform 0.3s ease; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .loading { text-align: center; padding: 40px; color: var(--gray); }
+    @media (max-width: 768px) { .stream-card { flex-direction: column; text-align: center; } }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo"><img src="/images/pp.png" alt="StreamifyFIFA" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%2300d4aa\'/%3E%3Ctext x=\'50\' y=\'68\' font-size=\'48\' text-anchor=\'middle\' fill=\'%230a0a1a\'%3ES%3C/text%3E%3C/svg%3E'"><span>StreamifyFIFA</span></div>
+      <div class="nav"><a href="/">Home</a><a href="/app.html?page=dashboard" class="active">Dashboard</a><button id="logoutBtn" class="btn-outline">Logout</button></div>
+    </div>
+  </header>
+  
+  <main class="container" style="padding: 32px 24px;">
+    <div class="tabs"><button class="tab active" data-tab="dashboard">Dashboard</button><button class="tab" data-tab="favorites">Favorites</button><button class="tab" data-tab="premium">Premium Access</button><button class="tab" data-tab="player" id="playerTab" style="display:none;">Watch</button></div>
+    
+    <div id="tab-dashboard" class="tab-content active"><h2>Welcome, <span id="userName"></span></h2><div id="streamsList"><div class="loading">Loading streams...</div></div></div>
+    <div id="tab-favorites" class="tab-content"><div id="favoritesList"><div class="loading">Loading favorites...</div></div></div>
+    <div id="tab-premium" class="tab-content"><div id="premiumStatus"></div><div class="premium-request" id="premiumRequestBox"><h3>Get Premium Access</h3><p>Watch all matches in 4K, HD, multiple languages, and no ads.</p><textarea id="premiumMessage" placeholder="Why do you want premium access? (optional)" rows="3" style="width:100%; background:var(--surface3); border:1px solid var(--border); padding:12px; color:white; border-radius:12px; margin:16px 0;"></textarea><button id="requestPremiumBtn" class="btn-watch">Request Premium Access</button><div id="requestStatus"></div></div></div>
+    <div id="tab-player" class="tab-content"><div id="playerContainer" class="player-container"><div class="loading">Loading player...</div></div></div>
+  </main>
+  
+  <script>
+    let token = localStorage.getItem('streamify_token');
+    let currentUser = null;
+    let hls = null;
+    
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show'; setTimeout(() => t.classList.remove('show'), 3500); }
+    async function api(method, path, body) {
+      try {
+        const opts = { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch('/api' + path, opts);
+        const data = await res.json();
+        return { ok: res.ok, data };
+      } catch(e) { return { ok: false, data: { error: 'Network error' } }; }
+    }
+    
+    // Auth check
+    const userStr = localStorage.getItem('streamify_user');
+    if (!token || !userStr) { window.location.href = '/auth.html?redirect=' + encodeURIComponent(window.location.pathname + window.location.search); }
+    currentUser = JSON.parse(userStr);
+    document.getElementById('userName').innerText = currentUser.name || currentUser.email;
+    if (currentUser.role === 'admin') document.getElementById('adminLink')?.setAttribute('href', '/admin.html');
+    
+    // URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const page = urlParams.get('page');
+    const matchId = urlParams.get('match');
+    const streamId = urlParams.get('stream');
+    
+    if (page === 'player' && (matchId || streamId)) {
+      document.querySelector('[data-tab="player"]').click();
+      loadPlayer(matchId, streamId);
+    }
+    
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        if (tab.dataset.tab === 'dashboard') loadStreams();
+        if (tab.dataset.tab === 'favorites') loadFavorites();
+        if (tab.dataset.tab === 'premium') loadPremiumStatus();
+      };
+    });
+    
+    async function loadStreams() {
+      const isPremium = currentUser.role === 'premium' || currentUser.role === 'admin';
+      const endpoint = isPremium ? '/streams/premium' : '/streams/free';
+      const res = await api('GET', endpoint);
+      if (res.ok && res.data.streams) {
+        let html = '';
+        for (const s of res.data.streams) {
+          html += `<div class="stream-card"><div class="stream-info"><h3>${s.team1} vs ${s.team2}</h3><div class="stream-meta"><span class="quality-badge">${s.quality || 'HD'}</span><span>${s.source_name || 'Official Broadcast'}</span><span>${s.language || 'English'}</span>${s.is_free === 0 ? '<span class="premium-badge">Premium</span>' : '<span class="premium-badge" style="background:var(--accent)">Free</span>'}</div><div class="stream-meta">${s.match_date} at ${s.match_time}</div></div><button class="btn-watch" onclick="watchStream(${s.id})">Watch Now</button></div>`;
+        }
+        document.getElementById('streamsList').innerHTML = html || '<div class="loading">No streams available</div>';
+      }
+    }
+    
+    async function loadFavorites() {
+      const res = await api('GET', '/favorites');
+      if (res.ok && res.data.favorites) {
+        let html = '';
+        for (const f of res.data.favorites) {
+          html += `<div class="stream-card"><div class="stream-info"><h3>${f.team1} vs ${f.team2}</h3><div class="stream-meta"><span class="quality-badge">${f.quality}</span><span>${f.source_name}</span></div></div><button class="btn-watch" onclick="watchStream(${f.stream_id})">Watch</button><button class="btn-favorite" onclick="toggleFavorite(${f.stream_id})">★ Remove</button></div>`;
+        }
+        document.getElementById('favoritesList').innerHTML = html || '<div class="loading">No favorites yet</div>';
+      }
+    }
+    
+    async function loadPremiumStatus() {
+      const res = await api('GET', '/premium/status');
+      if (currentUser.role === 'premium') {
+        document.getElementById('premiumRequestBox').innerHTML = '<div class="premium-request"><h3>✨ You have Premium Access ✨</h3><p>Enjoy all matches in 4K quality with multiple language options.</p><a href="/app.html?page=dashboard" class="btn-watch">Go to Dashboard</a></div>';
+      } else if (res.data.status === 'pending') {
+        document.getElementById('premiumRequestBox').innerHTML = '<div class="premium-request"><h3>Request Pending</h3><p>Your premium request is being reviewed by an administrator. You will be notified when approved.</p></div>';
+      }
+    }
+    
+    window.watchStream = (streamId) => {
+      window.location.href = `/app.html?page=player&stream=${streamId}`;
+    };
+    
+    window.toggleFavorite = async (streamId) => {
+      const res = await api('POST', '/favorites', { stream_id: streamId });
+      if (res.ok) { showToast(res.data.favorited ? 'Added to favorites' : 'Removed from favorites'); loadFavorites(); }
+    };
+    
+    document.getElementById('requestPremiumBtn')?.addEventListener('click', async () => {
+      const message = document.getElementById('premiumMessage')?.value;
+      const res = await api('POST', '/premium/request', { message });
+      if (res.ok) { showToast('Premium request submitted! Admin will review.'); loadPremiumStatus(); }
+      else showToast(res.data.error || 'Request failed');
+    });
+    
+    async function loadPlayer(matchId, streamId) {
+      const container = document.getElementById('playerContainer');
+      if (!streamId) {
+        const matchRes = await api('GET', `/matches/${matchId}`);
+        if (matchRes.ok && matchRes.data.streams && matchRes.data.streams.length) {
+          streamId = matchRes.data.streams[0].id;
+        } else { container.innerHTML = '<div class="loading">No streams available for this match</div>'; return; }
+      }
+      
+      container.innerHTML = '<div class="loading"><div style="width:48px;height:48px;border:3px solid rgba(255,255,255,0.2);border-top-color:#00d4aa;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px;"></div>Connecting to secure stream...</div>';
+      
+      const streamRes = await api('GET', `/stream/${streamId}/play`);
+      if (!streamRes.ok) { container.innerHTML = `<div class="loading">${streamRes.data.error || 'Stream unavailable'}<br><button onclick="location.reload()" style="margin-top:16px;background:#00d4aa;border:none;padding:10px 24px;border-radius:40px;cursor:pointer;">Retry</button></div>`; return; }
+      
+      const proxyUrl = streamRes.data.proxy_url;
+      container.innerHTML = `<video id="video" controls style="width:100%;border-radius:20px;"></video>`;
+      const video = document.getElementById('video');
+      
+      if (Hls.isSupported()) {
+        hls = new Hls({ capLevelToPlayerSize: true, maxLoadingDelay: 4, minAutoBitrate: 800000 });
+        hls.loadSource(proxyUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+        hls.on(Hls.Events.ERROR, (e, data) => { if (data.fatal) { showToast('Stream error, reconnecting...'); window.location.reload(); } });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = proxyUrl;
+        video.addEventListener('loadedmetadata', () => video.play());
+      } else { container.innerHTML = '<div class="loading">Your browser does not support streaming</div>'; }
+    }
+    
+    document.getElementById('logoutBtn').onclick = () => { localStorage.clear(); window.location.href = '/'; };
+    loadStreams();
+  </script>
+</body>
+</html>
