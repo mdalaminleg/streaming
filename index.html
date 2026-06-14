@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>StreamifyFIFA – FIFA World Cup 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a1a;
+      --bg-gradient: linear-gradient(135deg, #0a0a1a 0%, #0f0f25 100%);
+      --surface: #111122;
+      --surface2: #1a1a2e;
+      --surface3: #16213e;
+      --border: rgba(255,255,255,0.06);
+      --border2: rgba(255,255,255,0.1);
+      --accent: #00d4aa;
+      --accent2: #00b894;
+      --accent-dim: rgba(0,212,170,0.1);
+      --premium: #e94560;
+      --white: #f0f4f8;
+      --gray: #7a8899;
+      --gray2: #a0adb8;
+      --radius: 12px;
+      --radius-lg: 20px;
+      --transition: all 0.2s ease;
+    }
+    body { background: var(--bg-gradient); color: var(--white); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+    
+    /* Header */
+    .header { position: sticky; top: 0; background: rgba(10,10,26,0.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); padding: 16px 0; z-index: 1000; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 12px; font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 700; }
+    .logo img { height: 40px; width: auto; }
+    .nav { display: flex; gap: 32px; align-items: center; }
+    .nav a { color: var(--gray); text-decoration: none; transition: var(--transition); font-weight: 500; font-size: 14px; }
+    .nav a:hover, .nav a.active { color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--bg); border: none; padding: 10px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; transition: var(--transition); text-decoration: none; font-size: 14px; }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-2px); }
+    .btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--white); padding: 10px 24px; border-radius: 40px; font-weight: 500; cursor: pointer; transition: var(--transition); text-decoration: none; font-size: 14px; }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 8px; }
+    .hamburger svg { width: 24px; height: 24px; stroke: var(--white); }
+    
+    /* Sidebar */
+    .sidebar { position: fixed; top: 0; right: -300px; width: 300px; height: 100vh; background: var(--surface2); border-left: 1px solid var(--border); transition: right 0.3s ease; z-index: 1001; padding: 80px 24px 24px; }
+    .sidebar.open { right: 0; }
+    .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; visibility: hidden; opacity: 0; transition: var(--transition); }
+    .sidebar-overlay.active { visibility: visible; opacity: 1; }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 24px; }
+    .sidebar-nav a, .sidebar-nav button { color: var(--gray2); text-decoration: none; font-size: 16px; font-weight: 500; background: none; border: none; text-align: left; cursor: pointer; }
+    .sidebar-nav a:hover, .sidebar-nav button:hover { color: var(--accent); }
+    .sidebar-close { position: absolute; top: 20px; right: 20px; background: none; border: none; cursor: pointer; }
+    .sidebar-close svg { width: 24px; height: 24px; stroke: var(--white); }
+    
+    /* Hero */
+    .hero { padding: 80px 0 60px; text-align: center; }
+    .hero-badge { display: inline-block; background: var(--accent-dim); border-radius: 100px; padding: 6px 16px; font-size: 13px; color: var(--accent); margin-bottom: 24px; }
+    .hero h1 { font-size: 64px; font-family: 'Cormorant Garamond', serif; margin-bottom: 24px; background: linear-gradient(135deg, var(--white) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 18px; color: var(--gray2); max-width: 600px; margin: 0 auto 32px; }
+    
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 16px; flex-wrap: wrap; }
+    .tab { padding: 8px 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 40px; cursor: pointer; transition: var(--transition); font-size: 14px; }
+    .tab:hover { background: var(--surface3); }
+    .tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .tab-content { display: none; animation: fadeIn 0.3s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    /* Cards */
+    .matches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .match-card { background: var(--surface2); border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--border); transition: var(--transition); cursor: pointer; }
+    .match-card:hover { transform: translateY(-4px); border-color: var(--accent-dim); }
+    .match-teams { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .team { text-align: center; flex: 1; }
+    .team-flag { font-size: 32px; margin-bottom: 8px; }
+    .team-name { font-weight: 600; font-size: 14px; }
+    .vs { color: var(--gray); font-size: 14px; margin: 0 12px; }
+    .match-info { text-align: center; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--gray); }
+    .match-time { color: var(--accent); font-weight: 600; }
+    .live-badge { background: var(--premium); color: white; font-size: 10px; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-left: 8px; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    
+    .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .group-card { background: var(--surface2); border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--border); }
+    .group-title { font-size: 24px; font-family: 'Cormorant Garamond', serif; margin-bottom: 16px; color: var(--accent); }
+    .group-teams { list-style: none; }
+    .group-teams li { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    
+    .schedule-list { display: flex; flex-direction: column; gap: 12px; }
+    .schedule-item { background: var(--surface2); border-radius: var(--radius); padding: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid var(--border); }
+    .schedule-date { font-size: 12px; color: var(--gray); min-width: 100px; }
+    .schedule-match { flex: 1; font-weight: 500; }
+    .schedule-time { color: var(--accent); font-size: 13px; font-weight: 600; }
+    
+    .footer { border-top: 1px solid var(--border); padding: 48px 0 24px; margin-top: 60px; }
+    .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 48px; margin-bottom: 48px; }
+    .footer-col h4 { font-family: 'Cormorant Garamond', serif; margin-bottom: 16px; font-size: 18px; }
+    .footer-col a { display: block; color: var(--gray); text-decoration: none; margin-bottom: 10px; font-size: 13px; transition: var(--transition); }
+    .footer-col a:hover { color: var(--accent); }
+    .footer-bottom { text-align: center; color: var(--gray); font-size: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
+    
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--surface3); padding: 12px 24px; border-radius: var(--radius); z-index: 1002; transition: transform 0.3s ease; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .loading { text-align: center; padding: 40px; color: var(--gray); }
+    
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 36px; }
+      .nav { display: none; }
+      .hamburger { display: block; }
+      .matches-grid, .groups-grid { grid-template-columns: 1fr; }
+      .schedule-item { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="sidebar" id="mobileSidebar">
+    <button class="sidebar-close" id="closeSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="sidebar-nav">
+      <a href="/" class="active">Home</a>
+      <a href="/app.html?page=dashboard">Dashboard</a>
+      <a href="/app.html?page=player">Watch</a>
+      <div style="margin-top:20px;"><a href="/auth.html">Login</a><a href="/auth.html?tab=signup">Sign Up</a><button id="mobileLogoutBtn" style="display:none;">Logout</button></div>
+    </div>
+  </div>
+  
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo"><img src="/images/pp.png" alt="StreamifyFIFA" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 100 100\'%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%2300d4aa\'/%3E%3Ctext x=\'50\' y=\'68\' font-size=\'48\' text-anchor=\'middle\' fill=\'%230a0a1a\'%3ES%3C/text%3E%3C/svg%3E'"><span>StreamifyFIFA</span></div>
+      <div class="nav"><a href="/" class="active">Home</a><a href="/app.html?page=dashboard">Dashboard</a><a href="/app.html?page=player">Watch</a><a href="/auth.html" id="loginNavBtn">Login</a><a href="/auth.html?tab=signup" id="signupNavBtn" class="btn-primary">Sign Up</a><div id="userMenu" style="display:none;"><a href="/app.html?page=dashboard" class="btn-outline" style="padding:8px 20px;">Account</a></div></div>
+      <button class="hamburger" id="hamburgerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    </div>
+  </header>
+  
+  <main>
+    <div class="container hero">
+      <span class="hero-badge">FIFA World Cup 2026</span>
+      <h1>Your premium streaming destination</h1>
+      <p>Watch every match live in 4K, HD, and multiple languages. Free tier available.</p>
+    </div>
+    
+    <div class="container">
+      <div class="tabs"><button class="tab active" data-tab="today">Today's Matches</button><button class="tab" data-tab="groups">Groups</button><button class="tab" data-tab="schedule">Full Schedule</button></div>
+      
+      <div id="tab-today" class="tab-content active"><div class="matches-grid" id="todayMatches"><div class="loading">Loading matches...</div></div></div>
+      <div id="tab-groups" class="tab-content"><div class="groups-grid" id="groupsList"><div class="loading">Loading groups...</div></div></div>
+      <div id="tab-schedule" class="tab-content"><div class="schedule-list" id="scheduleList"><div class="loading">Loading schedule...</div></div></div>
+    </div>
+  </main>
+  
+  <footer class="footer"><div class="container"><div class="footer-grid"><div class="footer-col"><h4>StreamifyFIFA</h4><a href="/">Home</a><a href="/app.html?page=dashboard">Dashboard</a></div><div class="footer-col"><h4>Legal</h4><a href="#">Terms</a><a href="#">Privacy</a></div></div><div class="footer-bottom">© 2026 StreamifyFIFA – FIFA World Cup 2026. All rights reserved.</div></div></footer>
+  
+  <script>
+    let token = localStorage.getItem('streamify_token');
+    let currentUser = null;
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show'; setTimeout(() => t.classList.remove('show'), 3500); }
+    async function api(method, path, body) {
+      try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch('/api' + path, opts);
+        const data = await res.json();
+        return { ok: res.ok, data };
+      } catch(e) { return { ok: false, data: { error: 'Network error' } }; }
+    }
+    
+    // Auth check
+    const userStr = localStorage.getItem('streamify_user');
+    if (token && userStr) {
+      currentUser = JSON.parse(userStr);
+      document.getElementById('loginNavBtn').style.display = 'none';
+      document.getElementById('signupNavBtn').style.display = 'none';
+      document.getElementById('userMenu').style.display = 'block';
+    }
+    document.getElementById('mobileLogoutBtn').onclick = () => { localStorage.clear(); window.location.href = '/'; };
+    
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        if (tab.dataset.tab === 'groups') loadGroups();
+        if (tab.dataset.tab === 'schedule') loadSchedule();
+      };
+    });
+    
+    async function loadTodayMatches() {
+      const res = await api('GET', '/matches/today');
+      if (res.ok && res.data.matches) {
+        let html = '';
+        for (const m of res.data.matches) {
+          html += `<div class="match-card" onclick="window.location.href='/app.html?page=player&match=${m.id}'"><div class="match-teams"><div class="team"><div class="team-flag">${m.team1_flag || '🏆'}</div><div class="team-name">${m.team1}</div></div><div class="vs">VS</div><div class="team"><div class="team-flag">${m.team2_flag || '🏆'}</div><div class="team-name">${m.team2}</div></div></div><div class="match-info"><div class="match-time">${m.match_time} ${m.status === 'live' ? '<span class="live-badge">LIVE</span>' : ''}</div><div>${m.stadium}, ${m.location}</div></div></div>`;
+        }
+        document.getElementById('todayMatches').innerHTML = html || '<div class="loading">No matches today</div>';
+      }
+    }
+    
+    async function loadGroups() {
+      const res = await api('GET', '/groups');
+      if (res.ok && res.data.groups) {
+        let html = '';
+        for (const g of res.data.groups) {
+          html += `<div class="group-card"><div class="group-title">Group ${g.group_name}</div><ul class="group-teams"><li>${g.team1}</li><li>${g.team2}</li><li>${g.team3}</li><li>${g.team4}</li></ul></div>`;
+        }
+        document.getElementById('groupsList').innerHTML = html;
+      }
+    }
+    
+    async function loadSchedule() {
+      const res = await api('GET', '/matches');
+      if (res.ok && res.data.matches) {
+        let html = '';
+        for (const m of res.data.matches) {
+          html += `<div class="schedule-item"><div class="schedule-date">${m.match_date}</div><div class="schedule-match">${m.team1} vs ${m.team2}</div><div class="schedule-time">${m.match_time}</div></div>`;
+        }
+        document.getElementById('scheduleList').innerHTML = html;
+      }
+    }
+    
+    // Mobile sidebar
+    const hamburger = document.getElementById('hamburgerBtn');
+    const sidebar = document.getElementById('mobileSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    document.getElementById('closeSidebar').onclick = () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); };
+    hamburger.onclick = () => { sidebar.classList.add('open'); overlay.classList.add('active'); };
+    overlay.onclick = () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); };
+    
+    loadTodayMatches();
+  </script>
+</body>
+</html>
